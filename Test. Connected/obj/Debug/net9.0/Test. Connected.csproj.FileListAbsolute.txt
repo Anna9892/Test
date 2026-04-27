@@ -22,3 +22,4 @@ C:\Users\Defen\RiderProjects\Test\Test. Connected\bin\Debug\net9.0\Dapper.Contri
 C:\Users\Defen\RiderProjects\Test\Test. Connected\bin\Debug\net9.0\JOS.SystemTextJson.DictionaryStringObject.JsonConverter.dll
 C:\Users\Defen\RiderProjects\Test\Test. Connected\bin\Debug\net9.0\Npgmq.dll
 C:\Users\Defen\RiderProjects\Test\Test. Connected\bin\Debug\net9.0\Npgsql.DependencyInjection.dll
+C:\Users\Defen\RiderProjects\Test\Test. Connected\obj\Debug\net9.0\Test. Connected.sourcelink.json

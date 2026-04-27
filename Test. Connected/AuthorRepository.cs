@@ -19,9 +19,20 @@ public class AuthorRepository
 
         using (var connection = new NpgsqlConnection(_connectionString))
         {
-            // Dapper сам сопоставит @Name со свойством Author.Name 
-            // и @Bio со свойством Author.Bio
+            
             return connection.Execute(sql, authors);
+        }
+    }
+    public int AddCoAuthors(int postId, IEnumerable<int> authorIds)
+    {
+        
+        var parameters = authorIds.Select(authId => new { PostId = postId, AuthorId = authId });
+    
+        const string sql = "INSERT INTO public.post_authors (post_id, author_id) VALUES (@PostId, @AuthorId) ON CONFLICT DO NOTHING";
+
+        using (var connection = new NpgsqlConnection(_connectionString))
+        {
+            return connection.Execute(sql, parameters);
         }
     }
     public IEnumerable<Post> GetPostsWithAuthors()
@@ -38,7 +49,7 @@ public class AuthorRepository
                     post.Author = author;
                     return post;
                 },
-                splitOn: "id"
+                splitOn: "Id"
             );
         }
     }

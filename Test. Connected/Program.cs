@@ -7,32 +7,13 @@ class Program
     static void Main(string[] args)
     {
         string connectionString = "Host=localhost;Port=5437;Database=bbq_db;Username=postgres;Password=1234";
-        using (var conn = new NpgsqlConnection(connectionString))
-        {
-            conn.Open();
-            using (var cmd = new NpgsqlCommand())
-            {
-                cmd.Connection = conn;
-                    //таблица авторов
-                cmd.CommandText = @"
-            CREATE TABLE IF NOT EXISTS public.authors (
-                id SERIAL PRIMARY KEY,
-                name TEXT NOT NULL,
-                bio TEXT
-            );";
-                cmd.ExecuteNonQuery();
-                //таблица постов со связью к авторам
-                cmd.CommandText = @"
-                CREATE TABLE IF NOT EXISTS public.posts (
-                    id SERIAL PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    content TEXT,
-                    author_id INTEGER REFERENCES public.authors(id) ON DELETE CASCADE
-                );";
-                cmd.ExecuteNonQuery();
-            }
-            Console.WriteLine("Таблицы авторов и постов проверены/созданы успешно.");
-        }
+        
+        // Инициализация базы через класс Operations
+        var op = new Operations(connectionString);
+        op.PrepareDatabase();
+        
+        Console.WriteLine("База данных настроена и очищена.");
+   
 // Создаем экземпляр репозитория
         var repository = new AuthorRepository(connectionString);
 
@@ -77,9 +58,7 @@ class Program
         int[] targetIds = { 1, 3 };
 
         Console.WriteLine($"\n--- Фильтрация постов по ID авторов: {string.Join(", ", targetIds)} ---");
-
-// 
-
+        
         var filteredResults = repository.GetPostsByAuthorIds(targetIds);
 
 // результат
@@ -87,10 +66,62 @@ class Program
         {
             Console.WriteLine($"Найдено: [{post.Title}] | Автор: {post.Author.Name} (ID: {post.Author_Id})");
         }
-
+      
+        
 // Тест на устойчивость к пустому массиву 
         Console.WriteLine("\n--- Тест с пустым списком ID ---");
         var emptyResults = repository.GetPostsByAuthorIds(new int[] { });
         Console.WriteLine($"Количество найденных постов: {emptyResults.Count()}");
+        
+        Console.WriteLine("\n--- Связывание соавторов ---");
+
+
+        int firstPostId = 1;
+        int[] coAuthorIds = { 2, 3 };
+
+        int linksCreated = repository.AddCoAuthors(firstPostId, coAuthorIds);
+        Console.WriteLine($"Добавлено соавторов для поста #{firstPostId}: {linksCreated}");
+
+
+        repository.AddCoAuthors(2, new[] { 1 });
+       
+        var authorsFromDb = op.GetAllAuthors();
+            Console.WriteLine("\nСписок авторов из базы:");
+            foreach (var a in authorsFromDb)
+            {
+                Console.WriteLine($"- {a.Name} (ID: {a.Id})");
+            }
+            
+            Console.WriteLine("\n--- Обновление биографии Пушкина ---");
+            op.UpdateAuthorBio(1, "Новая биография: Великий поэт, драматург и прозаик.");
+            Console.WriteLine("Готово! Проверьте результат:");
+            //проверить, что update работает
+            var pushkin = op.GetAllAuthors().FirstOrDefault(a => a.Id == 1);
+            Console.WriteLine($"Обновленное био: {pushkin?.Bio}");
+            
+            Console.WriteLine("\n--- Удаление поста №3 (Хамелеон) ---");
+            op.DeletePost(3);
+            
+            //SmartQueries 
+            var smart = new SmartQueries(connectionString);
+            
+                // Итоги
+            var stats = smart.GetGeneralStats();
+            Console.WriteLine($"Статистика базы: Авторов - {stats.authorsCount}, Постов - {stats.postsCount}");
+         
+            // Рейтинг
+            Console.WriteLine("\nТоп-3 продуктивных автора:");
+            var topAuthors = smart.GetTopProductiveAuthors(3);
+            foreach (var row in topAuthors)
+            {
+               Console.WriteLine($"- {row.name}: {row.totalposts} постов");
+            }
+            // Группировка
+            Console.WriteLine("\nРаспределение по стилю работы:");
+            var collaboration = smart.GetAuthorCollaborationStats();
+            foreach (var group in collaboration)
+            {
+                Console.WriteLine($"* {group.workstyle}: {group.postscount} шт.");
+            }
     }
 }
